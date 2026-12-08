@@ -1,17 +1,16 @@
+# Run from the repository root: do lab2_run_msim_rtl_verilog.do
 transcript on
-if {[file exists rtl_work]} {
-	vdel -lib rtl_work -all
+
+if {![file isfile lab2.v] || ![file isfile test.v]} {
+    error "Change to the repository root before running this script."
 }
-vlib rtl_work
-vmap work rtl_work
 
-vlog -vlog01compat -work work +incdir+C:/Users/436-user11/Desktop/Lakomchenko\ Lashkov\ FPGA/Laba\ 2 {C:/Users/436-user11/Desktop/Lakomchenko Lashkov FPGA/Laba 2/lab2.v}
+if {![file isdirectory work]} {
+    vlib work
+}
+vmap work work
+vlog -vlog01compat -work work lab2.v test.v
+vsim -t 1ps -voptargs=+acc work.test
 
-vlog -vlog01compat -work work +incdir+C:/Users/436-user11/Desktop/Lakomchenko\ Lashkov\ FPGA/Laba\ 2 {C:/Users/436-user11/Desktop/Lakomchenko Lashkov FPGA/Laba 2/test.v}
-
-vsim -t 1ps -L altera_ver -L lpm_ver -L sgate_ver -L altera_mf_ver -L altera_lnsim_ver -L cyclonev_ver -L cyclonev_hssi_ver -L cyclonev_pcie_hip_ver -L rtl_work -L work -voptargs="+acc"  test
-
-add wave *
-view structure
-view signals
+add wave -r sim:/test/*
 run -all
