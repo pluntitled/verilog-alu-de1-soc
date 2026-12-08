@@ -132,7 +132,13 @@ For each pair it tests all four main operations, followed by all four alternativ
 
 `test.v` provides stimulus for waveform inspection and does not contain automatic result assertions.
 
-Run these commands in the ModelSim console from the project directory:
+From the project directory, run this script in the ModelSim console:
+
+```tcl
+do lab2_run_msim_rtl_verilog.do
+```
+
+To run the same simulation manually:
 
 ```tcl
 vlib work
@@ -175,7 +181,7 @@ Recompile after changing the RTL to ensure the programmed `.sof` corresponds to 
 
 ## Hardware Demonstration
 
-The design has been run on a DE1-SoC board, and a demonstration video has been recorded. The video will be added separately.
+[Download the hardware demonstration video (`.MOV`)](fpga_alu_demo.MOV), recorded on the DE1-SoC board.
 
 ## What I Learned
 
