@@ -1,20 +1,22 @@
+# Portable ModelSim script for Lab 2 (full board project)
+# Run from the repository root:
+#     do simulation/modelsim/lab2_run_msim_rtl_verilog.do
+
 transcript on
-if {[file exists rtl_work]} {
-	vdel -lib rtl_work -all
+
+if {![file isfile lab2.v] || ![file isfile board_top.v] || ![file isfile test.v]} {
+    error "Change to the repository root before running this script."
 }
-vlib rtl_work
-vmap work rtl_work
 
-vlog -vlog01compat -work work +incdir+C:/Users/1prettylaco/Desktop/FPGA\ Labs/Laba\ 2 {C:/Users/1prettylaco/Desktop/FPGA Labs/Laba 2/lab2.v}
-vlog -vlog01compat -work work +incdir+C:/Users/1prettylaco/Desktop/FPGA\ Labs/Laba\ 2 {C:/Users/1prettylaco/Desktop/FPGA Labs/Laba 2/bin2bcd.v}
-vlog -vlog01compat -work work +incdir+C:/Users/1prettylaco/Desktop/FPGA\ Labs/Laba\ 2 {C:/Users/1prettylaco/Desktop/FPGA Labs/Laba 2/bcd2sev.v}
-vlog -vlog01compat -work work +incdir+C:/Users/1prettylaco/Desktop/FPGA\ Labs/Laba\ 2 {C:/Users/1prettylaco/Desktop/FPGA Labs/Laba 2/board_top.v}
+if {![file isdirectory work]} {
+    vlib work
+}
+vmap work work
 
-vlog -vlog01compat -work work +incdir+C:/Users/1prettylaco/Desktop/FPGA\ Labs/Laba\ 2 {C:/Users/1prettylaco/Desktop/FPGA Labs/Laba 2/test.v}
+vlog -vlog01compat -work work lab2.v bin2bcd.v bcd2sev.v board_top.v test.v
+vsim -t 1ps -voptargs=+acc work.test
 
-vsim -t 1ps -L altera_ver -L lpm_ver -L sgate_ver -L altera_mf_ver -L altera_lnsim_ver -L cyclonev_ver -L cyclonev_hssi_ver -L cyclonev_pcie_hip_ver -L rtl_work -L work -voptargs="+acc"  test
-
-add wave *
+add wave -r sim:/test/*
 view structure
 view signals
 run -all
