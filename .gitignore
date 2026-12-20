@@ -1,32 +1,64 @@
-# Quartus generated files
+# ---------------------------------------------------------------------------
+# Quartus Prime generated files
+# ---------------------------------------------------------------------------
 db/
 incremental_db/
 output_files/
 greybox_tmp/
+qsys_edit/
 *.qws
+*.qws.bak
 *.sft
+*.sof
+*.pof
+*.jdi
+*.done
+*.pin
+*.smsg
+*.rpt
+*.summary
+*.qmsg
 *_nativelink_simulation.rpt
 c5_pin_model_dump.txt
+*.cdb
+*.hdb
+*.rdb
+*.tdf
+*.ammdb
+*.kpt
 
-# ModelSim generated files
+# ---------------------------------------------------------------------------
+# ModelSim / Intel FPGA simulation generated files
+# ---------------------------------------------------------------------------
 work/
 rtl_work/
 modelsim.ini
 transcript
 msim_transcript
 *.wlf
+*.wlf.*
 *_modelsim.xrf
-
-# Generated simulation outputs
 *.vcd
 *.vvp
+*.vstf
+*.sft
+simulation/modelsim/rtl_work/
 
-# Backup and temporary files
+# ---------------------------------------------------------------------------
+# Backup, temporary and editor files
+# ---------------------------------------------------------------------------
 *.bak
 *.bak[0-9]*
+*.orig
 *.tmp
 *~
+*.swp
+.vscode/
+.idea/
 
+# ---------------------------------------------------------------------------
 # Operating system files
+# ---------------------------------------------------------------------------
 .DS_Store
 Thumbs.db
+desktop.ini
