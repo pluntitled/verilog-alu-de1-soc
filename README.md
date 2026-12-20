@@ -1,71 +1,23 @@
-# FPGA Digital Design Portfolio — Intel DE1-SoC (Cyclone V)
+# Parameterized Verilog ALU for the DE1-SoC
 
-A collection of Verilog projects targeting the **Terasic DE1-SoC** FPGA board (Intel/Altera Cyclone V `5CSEMA5F31C6`), developed with **Quartus Prime Lite Edition 18.1** and **ModelSim Intel FPGA Edition**. Each project covers the full flow: RTL design, IP integration, functional simulation, synthesis and place-and-route, pin assignment, and hardware verification on the board.
+A parameterized combinational arithmetic logic unit (ALU) implemented in Verilog for the Terasic DE1-SoC FPGA board (Intel/Altera Cyclone V `5CSEMA5F31C6`). Switches select the operands and the operation, push-buttons select the operation set, six seven-segment displays show decimal values, and an LED indicates arithmetic errors.
 
-> The repository was originally created for the parameterized ALU project (Lab 2). It now hosts all three DE1-SoC laboratory projects as a single FPGA / digital-design portfolio.
+The design is built with **Quartus Prime Lite Edition 18.1** and simulated with **ModelSim Intel FPGA Edition**. It has been compiled, programmed to a real DE1-SoC board, and verified in hardware.
 
-## Projects at a Glance
+## Features
 
-| # | Project | Focus | Folder / Entry point |
-|---|---------|-------|----------------------|
-| 1 | **Combinational Logic Device** | Multi-level logic functions, hierarchical modules, seven-segment encoding, ModelSim testbench | [`lab1-combinational-logic/`](lab1-combinational-logic/README.md) |
-| 2 | **Parameterized Combinational ALU** | Parameterized RTL, arithmetic/bitwise operations, alternative operation set, overflow detection, BCD and seven-segment output | Root files — `lab2.v`, `board_top.v` |
-| 3 | **Fixed-Point Function Generator** | Sequential logic, clock divider, counter, fixed-point conversion, `ALTFP_ATAN` IP core, timing analysis | [`lab3-function-generator/`](lab3-function-generator/README.md) |
+- Configurable operand width, result width and alternative-selection width
+- Four main operations and four alternative operations
+- Optional alternative-operation logic and arithmetic error indication
+- Binary-to-BCD conversion using the Double Dabble algorithm
+- Decimal display of both operands and the result on six seven-segment displays
+- Random-stimulus testbench for waveform inspection
+- Portable ModelSim script with no machine-specific paths
+- Recorded hardware demonstration on the DE1-SoC
 
-## Repository Layout
+## ALU Operations
 
-```text
-.
-├── lab1-combinational-logic/          # Lab 1: combinational logic device
-│   ├── README.md
-│   ├── src/                           # bin_hex.v, f1.v, f2.v, f3.v, lab1.v, test.v
-│   ├── report/                        # Full lab report (DOCX + PDF)
-│   └── screenshots/                   # RTL schematics, synthesis report, waveforms
-├── lab3-function-generator/           # Lab 3: fixed-point atan() generator
-│   ├── README.md
-│   ├── quartus/                       # Quartus project, RTL sources and IP cores
-│   ├── report/                        # Full lab report (DOCX + PDF)
-│   └── screenshots/                   # RTL schematic, resources, Fmax, waveforms
-├── report/                            # Lab 2 full report (DOCX + PDF)
-├── lab2.v                             # Lab 2: parameterized ALU
-├── board_top.v                        # Lab 2: board-level top module
-├── bin2bcd.v, bcd2sev.v               # Lab 2: display conversion modules
-├── test.v                             # Lab 2: testbench
-├── lab2.qpf, lab2.qsf                 # Lab 2: Quartus project and pin assignments
-├── lab2_run_msim_rtl_verilog.do       # Lab 2: portable ModelSim script
-├── fpga_alu_demo.MOV                  # Lab 2: hardware demonstration video
-└── .gitignore
-```
-
-## Project 1 — Combinational Logic Device (Lab 1)
-
-A purely combinational device that evaluates three Boolean functions of five variables for two independent 5-bit input groups and shows each result on a seven-segment display.
-
-**Variant 3 functions:**
-
-- `F1 = NOT( NOT(x0 · x3 · x4) OR (x1 · x2) )`
-- `F2 = x0 · NOT( (x1 OR NOT x2) · (NOT x3 OR x4) )`
-- `F3 = NOT( NOT x0 · x1 · x3 OR x0 · NOT(x2 · x4) )`
-
-**Implementation:**
-
-- `lab1` is the top-level module. It instantiates two copies of each function block (`f1`, `f2`, `f3`): the first copy uses switches `SW[4:0]`, the second uses `SW[9:5]`.
-- Six `bin_hex` blocks convert each 1-bit result into a seven-segment code (digit `0` for logic 0, digit `1` for logic 1) and drive `HEX0`…`HEX5`.
-- `LEDR[9:0]` mirrors the switch state.
-- `test` sweeps all 1024 input combinations in ModelSim.
-
-**Results:**
-
-- Simulation: all 1024 input combinations verified against the expected truth tables.
-- Synthesis on `5CSEMA5F31C6`: **5 ALMs, 0 registers, 62 pins**.
-
-**Documentation:** [`lab1-combinational-logic/README.md`](lab1-combinational-logic/README.md) · [Report (PDF)](<lab1-combinational-logic/report/Отчет по 1 ЛР.pdf>) · [Report (DOCX)](<lab1-combinational-logic/report/Отчет по 1 ЛР.docx>)
-
-## Project 2 — Parameterized Combinational ALU (Lab 2)
-
-A parameterized combinational arithmetic logic unit with four main operations and four alternative operations. On the board, switches select operands and the operation, push-buttons select the operation set, six seven-segment displays show decimal values, and an LED indicates arithmetic errors.
-
-**Operations** (alternative operations are selected when `ALT_EN = 1` and every bit of `alt` is `1`, i.e. `&alt`):
+Operands `a` and `b` are unsigned. Alternative operations are selected when `ALT_EN` is enabled and **every bit of `alt` is `1`** (reduction AND `&alt = 1`).
 
 | `op` | Main operation | Alternative operation |
 |------|----------------|-----------------------|
@@ -74,7 +26,9 @@ A parameterized combinational arithmetic logic unit with four main operations an
 | `10` | `a ^ b` | `a ^ ~b` |
 | `11` | `~(a & b)` | `~(~a & b)` |
 
-**Parameters:**
+`%` is the remainder operator; `^`, `&` and `~` are bitwise operators. The result is stored in the `RESULT_WIDTH`-bit output `s`.
+
+## Parameters
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
@@ -84,37 +38,95 @@ A parameterized combinational arithmetic logic unit with four main operations an
 | `ALT_EN` | Enable alternative operations | `1` |
 | `OVERFLOW_EN` | Enable arithmetic error indication | `0` |
 
-**Board configuration (`board_top`):** `DATA_WIDTH = 4`, `RESULT_WIDTH = 6`, `ALT_WIDTH = 4`, `ALT_EN = 1`, `OVERFLOW_EN = 1`.
+The `board_top` module uses `DATA_WIDTH = 4`, `RESULT_WIDTH = 6`, `ALT_WIDTH = 4`, `ALT_EN = 1`, and `OVERFLOW_EN = 1`. On the board each operand ranges from **0 to 15**, and the result bus holds unsigned values from **0 to 63**.
+
+## Board Controls and Displays
+
+The Verilog ports use lowercase names (`sw`, `key`, `hex0`…`hex5`, `ledr0`); the table lists the board labels.
 
 | Board signal | Function |
 |--------------|----------|
 | `SW[7:4]` | Operand A |
 | `SW[3:0]` | Operand B |
-| `SW[9:8]` | Operation code |
-| `KEY[3:0]` | Alternative-operation selection inputs (active-low: released = `1`, pressed = `0`) |
+| `SW[9:8]` | Operation code `op` |
+| `KEY[3:0]` | Alternative-operation selection inputs `alt` |
 | `HEX5`, `HEX4` | Operand A: tens and units |
 | `HEX3`, `HEX2` | Operand B: tens and units |
 | `HEX1`, `HEX0` | Result: tens and units |
-| `LEDR0` | Arithmetic error flag |
+| `LEDR0` | Arithmetic error flag (`overflow`) |
 
-- `bin2bcd` converts binary values to two BCD digits using the Double Dabble algorithm.
-- `bcd2sev` converts each BCD digit to an active-low seven-segment pattern.
-- When `OVERFLOW_EN = 1`, `overflow` flags a zero divisor for remainder operations, a multiplication result above the maximum value of `s`, or an alternative multiplication result outside the unsigned result range. Results are truncated to `RESULT_WIDTH`, not saturated.
-- The testbench `test.v` applies five random operand pairs and all four operation codes for both operation sets.
+All four push-buttons are **active-low**: a released button reads `1`, and a pressed button reads `0`.
 
-**Results:**
+- **All buttons released:** `alt = 4'b1111` → alternative operations are selected.
+- **Any button pressed:** at least one `alt` bit is `0` → main operations are selected.
 
-- Simulation in ModelSim: all operation codes and both operation sets verified; all board display outputs checked.
-- Synthesis on `5CSEMA5F31C6` (`board_top`): **64 / 32,070 ALMs (< 1 %), 0 registers, 57 / 457 pins (12 %), 1 DSP block** — see the compilation report screenshot in [`screenshots/`](screenshots/), and resource results for several ALU parameter configurations in the full report.
-- Hardware demonstration: [`fpga_alu_demo.MOV`](fpga_alu_demo.MOV).
+Only `LEDR0` is connected by this design; the other LEDs are not top-level outputs.
 
-**Simulation (portable script, ModelSim, run from the repository root):**
+## Arithmetic Errors and Result Width
+
+When `OVERFLOW_EN = 1`, the `overflow` output indicates:
+
+- A zero divisor for either remainder operation.
+- A multiplication result above the maximum value of `s`.
+- An alternative multiplication result outside the unsigned result range, including a negative result from `a * b - 3`.
+
+The result is **not saturated**: excess high bits are discarded, and a negative arithmetic result wraps to the output width. The displays show the value stored in `s`.
+
+Examples for the board's six-bit result:
+
+| Operation | Mathematical result | Displayed result | Error flag |
+|-----------|---------------------|------------------|------------|
+| Main: `10 * 10` | `100` | `36` | `1` |
+| Alternative: `10 * 10 - 3` | `97` | `33` | `1` |
+| Alternative: `5 * 13 - 3` | `62` | `62` | `0` |
+| Alternative: `1 * 2 - 3` | `-1` | `63` | `1` |
+
+For a zero divisor the result is undefined; the error LED identifies this condition. Bitwise operations clear the error flag. When `OVERFLOW_EN = 0`, the flag is always `0`.
+
+### Multiplication Width Fix
+
+The overflow calculation uses `(a + 0) * b` to evaluate the product in a wider expression before comparing it with the result limit. The unsized literal `0` introduces a width of at least 32 bits; it does **not** simply add one extra result bit. This prevents premature truncation for the operand widths used in this lab.
+
+For alternative multiplication, the upper-limit check uses the final expression `(a + 0) * b - 3`. Checking only the product would incorrectly flag `5 * 13 - 3 = 62` as an overflow for a six-bit output. A separate check detects products below `3`, which would produce an unsigned underflow after subtraction.
+
+This width workaround is intended for the lab configurations. Wider parameter values require a review of intermediate arithmetic widths.
+
+## Decimal Display
+
+Three `bin2bcd` instances convert operand A, operand B and the result into two BCD digits each (input widths 4, 4 and 6 bits). Double Dabble processes the binary input from its most significant bit: before each one-bit left shift it adds `3` to every BCD digit that is at least `5`, then inserts the next input bit.
+
+The eight-bit BCD output contains two four-bit decimal digits: tens in `[7:4]` and units in `[3:0]`. Six `bcd2sev` instances convert these digits into active-low seven-segment patterns with bit order `{g, f, e, d, c, b, a}`. Two BCD digits represent values from 0 to 99, covering both operands and the six-bit result.
+
+## Repository Layout
+
+```text
+.
+├── lab2.v                          # Parameterized combinational ALU
+├── board_top.v                     # Board integration, FPGA top-level module
+├── bin2bcd.v                       # Binary-to-BCD converter (Double Dabble)
+├── bcd2sev.v                       # BCD-to-seven-segment decoder
+├── test.v                          # ALU stimulus testbench
+├── top.v                           # Earlier laboratory wrapper (unused by board_top)
+├── lab2.qpf                        # Quartus Prime project
+├── lab2.qsf                        # Project settings and DE1-SoC pin assignments
+├── lab2_run_msim_rtl_verilog.do    # Portable ModelSim script (no hard-coded paths)
+├── Operations sheet.xlsx           # Operation table for variant 3
+├── fpga_alu_demo.MOV               # Hardware demonstration video on DE1-SoC
+├── screenshots/                    # RTL schematics, resource report, ModelSim waveforms
+└── report/                         # Full lab report (DOCX + PDF, Russian)
+```
+
+## Simulation
+
+The `test` module instantiates the ALU with eight-bit operands and results, enables alternative operations and error indication, and generates five random operand pairs. For each pair it tests all four main operations followed by all four alternative operations. The operation interval is **2 ns**; each operand pair remains unchanged for **16 ns**, for a total stimulus time of **80 ns**. `test.v` provides stimulus for waveform inspection and does not contain automatic result assertions.
+
+From the repository root, run in the ModelSim console:
 
 ```tcl
 do lab2_run_msim_rtl_verilog.do
 ```
 
-Or manually:
+The script uses only repository-relative paths, compiles `lab2.v` and `test.v`, opens `work.test`, adds all testbench signals recursively and runs the simulation. To run the same simulation manually:
 
 ```tcl
 vlib work
@@ -124,82 +136,65 @@ add wave -r sim:/test/*
 run -all
 ```
 
-**Building and programming:**
+Alternatively, run the stimulus with Icarus Verilog:
 
-1. Open `lab2.qpf` in Quartus Prime Lite 18.1.
-2. Confirm the device is `5CSEMA5F31C6` and the top-level entity is `board_top`.
-3. Compile the project.
-4. Connect the DE1-SoC board over USB, open **Tools → Programmer**, select `USB-Blaster`, add `output_files/lab2.sof`, enable **Program/Configure**, and click **Start**.
-
-**Documentation:** [Report (PDF)](<report/Отчет по 2 ЛР.pdf>) · [Report (DOCX)](<report/Отчет по 2 ЛР.docx>)
-
-## Project 3 — Fixed-Point Function Generator (Lab 3)
-
-A simple digital function generator that evaluates `y = f(x)` for signed 10-bit fixed-point numbers in **3.7 format** (sign bit, 2 integer bits, 7 fractional bits; range −4.0 … +3.9921875, resolution 1/128). The generated function is the arctangent (**`ALTFP_ATAN`**).
-
-**Variant 3 parameters:**
-
-| Parameter | Value | Meaning |
-|-----------|-------|---------|
-| `START` | `0000000000` | Counter start value |
-| `STOP` | `1000000000` | Counter stop value (512) |
-| `T` | `32` | Clock division factor |
-| `FUNC` | `ALTFP_ATAN` | Function being generated (`atan`) |
-
-**Architecture:**
-
-- `bcdcount` — 10-bit counter from `START` to `STOP`.
-- `clk_div` — clock divider with `DIV = 32`.
-- `register` — parameterized register with asynchronous active-low reset.
-- `fixed_float` / `float_fixed` — `ALTFP_CONVERT` IP cores converting Q3.7 fixed point to/from single-precision floating point.
-- `atan` — `ALTFP_ATAN` IP core evaluating the arctangent.
-- `cast` — splits a Q3.7 number into sign, integer part and fractional part (BCD-ready digits).
-- `bin2bcd` / `bcd2sev` / `mux` — decimal conversion, seven-segment decoding and display selection.
-- `top` — test top-level generator used by the testbench.
-- `main_top` — board top-level module for the DE1-SoC.
-
-**Board controls and displays:** `CLOCK_50` is the 50 MHz system clock; `KEY0` resets the design; `KEY1` selects the computed result for display; `SW[9:0]` sets the input value in Q3.7 format; `LEDR0` indicates a negative value; `HEX5` shows the integer part and `HEX0`…`HEX4` show the fractional digits.
-
-**Simulation and synthesis results:**
-
-- 100,000 clock periods simulated in ModelSim; output waveform shown in analog format.
-- Synthesis for `5CSEMA5F31C6` (`main_top`): **1,971 ALMs (6 %), 2,105 registers, 56 pins (12 %), 1,012 block memory bits, 2 RAM blocks, 16 DSP blocks (18 %)**.
-- Maximum clock frequency (`clock_50`): **150.04 MHz at 0 °C**, **146.82 MHz at 85 °C**.
-
-**Documentation:** [`lab3-function-generator/README.md`](lab3-function-generator/README.md) · [Report (PDF)](<lab3-function-generator/report/Отчет по 3 ЛР.pdf>) · [Report (DOCX)](<lab3-function-generator/report/Отчет по 3 ЛР.docx>)
-
-## Tools and Environment
-
-| Tool | Version / Role |
-|------|----------------|
-| Quartus Prime Lite Edition | 18.1 — synthesis, place-and-route, pin assignment, programming |
-| ModelSim Intel FPGA Edition | Simulation and waveform analysis |
-| Verilog HDL | RTL design and testbenches |
-| Intel/Altera IP Catalog | `ALTFP_CONVERT`, `ALTFP_ATAN` (Lab 3) |
-| Target board | Terasic DE1-SoC, Cyclone V `5CSEMA5F31C6` |
-
-## How to Clone and Verify
-
-```bash
-git clone https://github.com/pluntitled/verilog-alu-de1-soc.git
-cd verilog-alu-de1-soc
+```sh
+iverilog -g2001 -s test -o test.vvp lab2.v test.v
+vvp test.vvp
 ```
 
-- **Lab 1:** compile `lab1-combinational-logic/src/*.v` in ModelSim (top module `test`) or create a Quartus project with `lab1` as the top-level entity and assign pins from the lab report.
-- **Lab 2:** open `lab2.qpf`, build and program the board, or run the portable script `lab2_run_msim_rtl_verilog.do` from the repository root.
-- **Lab 3:** open `lab3-function-generator/quartus/Lab3.qpf`; the project includes all generated IP files, so it compiles without regenerating IP cores.
+## Final RTL Review
 
-## Reports and Screenshots
+Automated checks of the RTL passed in Icarus Verilog:
 
-Each project includes its original university lab report (DOCX and PDF, in Russian) and the key screenshots: RTL schematics from the Quartus RTL Viewer, compilation/resource summaries, timing analysis reports, and ModelSim waveforms. The READMEs and code documentation are written in English.
+- **16,384 board configurations:** all four-bit operand pairs, four operation codes and all 16 button patterns; result, error flag and six display outputs checked.
+- **524,288 ALU configurations:** all eight-bit operand pairs, four operation codes and both operation sets with error indication enabled.
+
+For zero divisors these checks verified the error flag without requiring a defined remainder result.
+
+## Building and Programming
+
+1. Open `lab2.qpf` in Quartus Prime Lite Edition 18.1.
+2. Confirm the FPGA device is `5CSEMA5F31C6` and the top-level entity is `board_top`.
+3. The project includes `lab2.v`, `board_top.v`, `bin2bcd.v` and `bcd2sev.v`; `test.v` and `top.v` are used for simulation/reference only.
+4. Check the pin assignments in `lab2.qsf` (signal names are case-sensitive).
+5. Run **Start Compilation** (Analysis & Synthesis, Fitter, Assembler).
+6. Connect the board by USB and open **Tools → Programmer**.
+7. Select the **USB-Blaster** hardware and add the generated `output_files/lab2.sof` file.
+8. Enable **Program/Configure** and click **Start**.
+
+Recompile after changing the RTL to ensure the programmed `.sof` corresponds to the current source files.
+
+## Synthesis Results
+
+For the board configuration (`board_top`, `5CSEMA5F31C6`), the Quartus fitter reports:
+
+| Resource | Usage |
+|----------|-------|
+| Logic utilization (ALMs) | 64 / 32,070 (< 1 %) |
+| Registers | 0 |
+| Pins | 57 / 457 (12 %) |
+| DSP blocks | 1 / 87 (1 %) |
+
+Resource usage for several ALU parameter configurations (`DATA_WIDTH = 8`, `ALT_EN` and `OVERFLOW_EN` combinations) is summarized in the full lab report.
+
+## Hardware Demonstration
+
+[Download the hardware demonstration video (`fpga_alu_demo.MOV`)](fpga_alu_demo.MOV), recorded on the DE1-SoC board.
+
+## Documentation and Screenshots
+
+- [Full lab report (PDF)](<report/Отчет по 2 ЛР.pdf>)
+- [Full lab report (DOCX)](<report/Отчет по 2 ЛР.docx>)
+
+The report contains the variant 3 operation table, complete source code, RTL schematics for different parameter configurations, ModelSim waveforms, the resource table and the board test results table. The `screenshots/` folder includes the Quartus RTL Viewer schematics, compilation report and ModelSim waveforms.
 
 ## Skills Demonstrated
 
-- Hierarchical, parameterized Verilog RTL design
-- Combinational and sequential logic, counters, clock dividers, registers
+- Parameterized combinational RTL design in Verilog
 - Bitwise, reduction, arithmetic and comparison operators
-- Fixed-point and floating-point conversion, Altera IP core integration
-- Testbench development, random stimulus, waveform analysis
-- Quartus synthesis, fitter, pin planning, timing analysis
-- Board bring-up and hardware verification on DE1-SoC
-- Technical documentation in English and Russian
+- Handling truncation, overflow and unsigned underflow in fixed-width arithmetic
+- Double Dabble binary-to-BCD conversion and seven-segment decoding
+- ModelSim testbench development and waveform analysis
+- Quartus synthesis, fitter, pin planning and board programming
+- Hardware verification on the DE1-SoC board
